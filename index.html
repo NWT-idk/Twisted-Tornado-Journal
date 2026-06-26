@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Twisted | Tornado Journal</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Модальное окно входа / регистрации -->
+  <div class="modal-overlay" id="welcome-modal">
+    <div class="modal-card">
+      <h2 data-i18n="welcome_title">Добро пожаловать в Twisted Journal</h2>
+      <p data-i18n="welcome_desc">Введите позывной и пароль</p>
+      <div class="modal-field">
+        <label data-i18n="username_label">Имя охотника (Username)</label>
+        <input type="text" id="inp-username" placeholder="StormChaser" autocomplete="off">
+      </div>
+      <div class="modal-field">
+        <label data-i18n="password_label">Пароль</label>
+        <input type="password" id="inp-password" placeholder="••••••">
+      </div>
+      <div class="modal-field">
+        <label data-i18n="language_label">Язык / Language</label>
+        <select id="lang-select">
+          <option value="ru">Русский</option>
+          <option value="en">English</option>
+          <option value="zh">中文 (简体)</option>
+          <option value="ja">日本語</option>
+          <option value="pt">Português (Brasil)</option>
+          <option value="de">Deutsch</option>
+          <option value="fr">Français</option>
+          <option value="es">Español</option>
+          <option value="it">Italiano</option>
+          <option value="ko">한국어</option>
+        </select>
+      </div>
+      <button class="btn btn-success" id="btn-start" data-i18n="enter_button">Войти / Создать</button>
+    </div>
+  </div>
+
+  <!-- Модальное окно таблицы лидеров -->
+  <div class="modal-overlay" id="leaderboard-modal" style="display:none;">
+    <div class="modal-card wide-card">
+      <div class="modal-header">
+        <h2 data-i18n="leaderboard_title">🏆 Таблица лидеров</h2>
+        <button class="modal-close" id="close-leaderboard">✖</button>
+      </div>
+      <div class="leaderboard-tabs" id="leaderboard-tabs">
+        <button class="lb-tab active" data-sort="wind" data-i18n="lb_sort_wind">Макс. ветер</button>
+        <button class="lb-tab" data-sort="interceptions" data-i18n="lb_sort_interceptions">Всего перехватов</button>
+        <button class="lb-tab" data-sort="ef0">EF0</button>
+        <button class="lb-tab" data-sort="ef1">EF1</button>
+        <button class="lb-tab" data-sort="ef2">EF2</button>
+        <button class="lb-tab" data-sort="ef3">EF3</button>
+        <button class="lb-tab" data-sort="ef4">EF4</button>
+        <button class="lb-tab" data-sort="ef5">EF5</button>
+      </div>
+      <div class="table-container" style="max-height: 60vh;">
+        <table id="leaderboard-table">
+          <thead>
+            <tr>
+              <th data-i18n="lb_th_rank">Место</th>
+              <th data-i18n="lb_th_user">Охотник</th>
+              <th data-i18n="lb_th_score">Показатель</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно смены профиля -->
+  <div class="modal-overlay" id="profile-modal" style="display:none;">
+    <div class="modal-card">
+      <h2 data-i18n="profile_title">Изменить профиль</h2>
+      <div class="modal-field">
+        <label data-i18n="new_username_label">Новый Username</label>
+        <input type="text" id="inp-new-username" placeholder="Новый логин">
+      </div>
+      <div class="modal-field">
+        <label data-i18n="new_displayname_label">Display Name (как вас увидят)</label>
+        <input type="text" id="inp-new-displayname" placeholder="Например: Джо-Охотник">
+      </div>
+      <div class="modal-field">
+        <label data-i18n="new_password_label">Новый пароль (необязательно)</label>
+        <input type="password" id="inp-new-password" placeholder="Оставьте пустым, чтобы не менять">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-success" id="btn-save-profile" data-i18n="save_profile_btn">Сохранить</button>
+        <button class="btn btn-secondary" id="btn-close-profile" data-i18n="cancel_btn">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-container">
+    <header class="app-header">
+      <div class="brand">
+        <div class="logo">🌪️</div>
+        <div>
+          <h2>Twisted Journal</h2>
+          <small data-i18n="header_subtitle">STORM CHASER LOG SYSTEM</small>
+        </div>
+      </div>
+      <div class="stats-top">
+        <!-- Приветствие с Display Name -->
+        <div class="user-greeting" id="user-greeting">
+          <span id="display-name-label">👤 Охотник</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-lbl" data-i18n="stat_intercepted">Перехвачено:</span>
+          <span class="stat-val" id="total-tornadoes">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-lbl" data-i18n="stat_casualties">Жертвы в округе:</span>
+          <span class="stat-val" id="total-casualties">0</span>
+        </div>
+        <button class="tool-btn icon-btn" id="btn-leaderboard" data-i18n-title="leaderboard_btn" title="Таблица лидеров">🏆</button>
+        <button class="tool-btn icon-btn" id="btn-profile" data-i18n-title="profile_btn" title="Сменить профиль">👤</button>
+        <div class="lang-switcher">
+          <button class="lang-btn" id="lang-toggle" title="Сменить язык">🌐</button>
+          <div class="lang-dropdown" id="lang-dropdown">
+            <div class="lang-option" data-lang="ru">🇷🇺 Русский</div>
+            <div class="lang-option" data-lang="en">🇬🇧 English</div>
+            <div class="lang-option" data-lang="zh">🇨🇳 中文</div>
+            <div class="lang-option" data-lang="ja">🇯🇵 日本語</div>
+            <div class="lang-option" data-lang="pt">🇧🇷 Português</div>
+            <div class="lang-option" data-lang="de">🇩🇪 Deutsch</div>
+            <div class="lang-option" data-lang="fr">🇫🇷 Français</div>
+            <div class="lang-option" data-lang="es">🇪🇸 Español</div>
+            <div class="lang-option" data-lang="it">🇮🇹 Italiano</div>
+            <div class="lang-option" data-lang="ko">🇰🇷 한국어</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Дальше без изменений: карта, форма, журнал -->
+    <div class="main-layout">
+      <aside class="map-sidebar">
+        <div class="card map-card" id="main-map-card">
+          <div class="map-title-row">
+            <h3 data-i18n="map_title">Трекер пути (Карта)</h3>
+            <button type="button" class="btn-fullscreen" id="btn-fullscreen-toggle" data-i18n="fullscreen_btn">🔲 Развернуть</button>
+          </div>
+          <div class="map-toolbar">
+            <span class="color-dot active" style="background:#ef4444;" data-color="#ef4444"></span>
+            <span class="color-dot" style="background:#3b82f6;" data-color="#3b82f6"></span>
+            <span class="color-dot" style="background:#10b981;" data-color="#10b981"></span>
+            <span class="color-dot" style="background:#eab308;" data-color="#eab308"></span>
+            <span class="color-dot" style="background:#a855f7;" data-color="#a855f7"></span>
+            <div class="brush-size-group">
+              <span class="size-btn" data-size="1">1px</span>
+              <span class="size-btn active" data-size="4">4px</span>
+              <span class="size-btn" data-size="6">6px</span>
+              <span class="size-btn" data-size="8">8px</span>
+              <span class="size-btn" data-size="12">12px</span>
+            </div>
+            <button type="button" class="tool-btn eraser-btn" id="btn-eraser" data-i18n="eraser_btn">🧹 Ластик</button>
+          </div>
+          <div class="canvas-wrapper">
+            <div class="map-bg-grid"></div> 
+            <canvas id="map-canvas" width="300" height="300"></canvas>
+          </div>
+          <button type="button" class="btn btn-secondary" id="btn-clear-map" style="margin-top:10px;width:100%;" data-i18n="clear_map_btn">Очистить карту</button>
+        </div>
+      </aside>
+
+      <main class="form-main">
+        <section class="card form-card">
+          <h3 data-i18n="form_title">Зафиксировать торнадо</h3>
+          <form id="tornado-form">
+            <!-- ... все поля формы без изменений ... -->
+            <div class="form-row">
+              <div class="form-group flex-2">
+                <label data-i18n="form_name_label">Название зонда / ID торнадо</label>
+                <input type="text" id="inp-name" data-i18n-placeholder="form_name_placeholder" placeholder="Например: Tornado Alpha" required>
+              </div>
+              <div class="form-group flex-1">
+                <label data-i18n="form_date_label">Дата перехвата</label>
+                <input type="text" id="inp-date" data-i18n-placeholder="form_date_placeholder" placeholder="ДД.ММ.ГГГГ" required>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group flex-2">
+                <label data-i18n="form_location_label">Ближайший город (Локация)</label>
+                <input type="text" id="inp-location" data-i18n-placeholder="form_location_placeholder" placeholder="Например: Hazelton, Waubun" required>
+              </div>
+              <div class="form-group flex-1">
+                <label data-i18n="form_casualties_label">Жертвы (NPC / Игроки)</label>
+                <input type="number" id="inp-casualties" value="0" min="0" required>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group flex-1">
+                <label data-i18n="form_wind_label">Макс. скорость ветра (MPH)</label>
+                <input type="number" id="inp-wind" data-i18n-placeholder="form_wind_placeholder" placeholder="Например: 185" min="0" required>
+              </div>
+            </div>
+            <div class="form-group">
+              <label data-i18n="form_type_label">Морфология торнадо (Тип)</label>
+              <div class="badge-group" id="tornado-types">
+                <span class="badge active" data-value="Wedge">Wedge</span>
+                <span class="badge" data-value="Rope">Rope</span>
+                <span class="badge" data-value="Cone">Cone</span>
+                <span class="badge" data-value="Stovepipe">Stovepipe</span>
+                <span class="badge" data-value="Multivortex">Multivortex</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label data-i18n="form_ef_label">Рейтинг по шкале EF</label>
+              <div class="badge-group" id="ef-ratings">
+                <span class="badge ef-ef0 active" data-value="EF0">EF0</span>
+                <span class="badge ef-ef1" data-value="EF1">EF1</span>
+                <span class="badge ef-ef2" data-value="EF2">EF2</span>
+                <span class="badge ef-ef3" data-value="EF3">EF3</span>
+                <span class="badge ef-ef4" data-value="EF4">EF4</span>
+                <span class="badge ef-ef5" data-value="EF5">EF5</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label data-i18n="form_desc_label">Поведение и ущерб (Описание перехвата)</label>
+              <textarea id="inp-desc" data-i18n-placeholder="form_desc_placeholder" placeholder="Укажите характер разрушений или поведение воронки..."></textarea>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-success" data-i18n="submit_btn">Внести в базу данных</button>
+              <button type="button" class="btn btn-secondary" id="btn-clear" data-i18n="reset_btn">Сброс</button>
+            </div>
+          </form>
+        </section>
+      </main>
+    </div>
+
+    <section class="card journal-card">
+      <h3 data-i18n="journal_title">Архив перехватов (Журнал)</h3>
+      <div class="table-container">
+        <table id="journal-table">
+          <thead>
+            <tr>
+              <th data-i18n="th_name">ID / Название</th>
+              <th data-i18n="th_date">Дата</th>
+              <th data-i18n="th_location">Локация</th>
+              <th data-i18n="th_type">Тип</th>
+              <th data-i18n="th_ef">Рейтинг</th>
+              <th data-i18n="th_wind">Ветер (MPH)</th>
+              <th data-i18n="th_casualties">Жертвы</th>
+              <th data-i18n="th_map">Карта пути</th>
+              <th style="width:50px;"></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
